@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Task Manager System</title>
+
+  <style>
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, sans-serif;
+    }
+
+    body{
+      background: linear-gradient(135deg,#4facfe,#00f2fe);
+      min-height:100vh;
+      padding:30px;
+    }
+
+    .container{
+      max-width:1000px;
+      margin:auto;
+      background:white;
+      padding:25px;
+      border-radius:20px;
+      box-shadow:0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    h1{
+      text-align:center;
+      margin-bottom:25px;
+      color:#333;
+    }
+
+    .task-form{
+      display:grid;
+      grid-template-columns:2fr 1fr 1fr auto;
+      gap:10px;
+      margin-bottom:25px;
+    }
+
+    .task-form input,
+    .task-form select{
+      padding:12px;
+      border:1px solid #ccc;
+      border-radius:10px;
+      outline:none;
+    }
+
+    .task-form button{
+      border:none;
+      background:#4facfe;
+      color:white;
+      padding:12px 20px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:bold;
+    }
+
+    .task-form button:hover{
+      background:#0099ff;
+    }
+
+    .task-list{
+      display:grid;
+      gap:15px;
+    }
+
+    .task-card{
+      background:#f7f7f7;
+      padding:18px;
+      border-radius:15px;
+      border-left:8px solid #4facfe;
+      transition:0.3s;
+    }
+
+    .task-card.completed{
+      opacity:0.7;
+      text-decoration:line-through;
+      border-left:8px solid green;
+    }
+
+    .task-top{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:10px;
+    }
+
+    .task-top h3{
+      color:#333;
+    }
+
+    .priority{
+      padding:5px 10px;
+      border-radius:20px;
+      color:white;
+      font-size:12px;
+      font-weight:bold;
+    }
+
+    .High{
+      background:red;
+    }
+
+    .Medium{
+      background:orange;
+    }
+
+    .Low{
+      background:green;
+    }
+
+    .task-actions{
+      margin-top:15px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .task-actions button{
+      border:none;
+      padding:10px 14px;
+      border-radius:8px;
+      color:white;
+      cursor:pointer;
+      font-weight:bold;
+    }
+
+    .complete-btn{
+      background:green;
+    }
+
+    .edit-btn{
+      background:#ff9800;
+    }
+
+    .delete-btn{
+      background:red;
+    }
+
+    .empty{
+      text-align:center;
+      color:#555;
+      padding:30px;
+    }
+
+    @media(max-width:768px){
+
+      .task-form{
+        grid-template-columns:1fr;
+      }
+
+      .task-actions{
+        flex-direction:column;
+      }
+
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <h1>Task Manager System</h1>
+
+    <div class="task-form">
+
+      <input 
+        type="text" 
+        id="taskText" 
+        placeholder="Enter task"
+      />
+
+      <select id="category">
+        <option value="School">School</option>
+        <option value="Work">Work</option>
+        <option value="Personal">Personal</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Others">Others</option>
+      </select>
+
+      <select id="priority">
+        <option value="Low">Low</option>
+        <option value="Medium">Medium</option>
+        <option value="High">High</option>
+      </select>
+
+      <button onclick="addTask()">Add Task</button>
+
+    </div>
+
+    <div id="taskList" class="task-list"></div>
+
+  </div>
+
+  <script>
+
+    const API_URL = "https://backend-r466.onrender.com";
+
+    window.onload = fetchTasks;
+
+    /*
+    ============================
+    FETCH TASKS
+    ============================
+    */
+
+    async function fetchTasks(){
+
+      try{
+
+        const response = await fetch(API_URL);
+
+        const tasks = await response.json();
+
+        const taskList = document.getElementById("taskList");
+
+        taskList.innerHTML = "";
+
+        if(tasks.length === 0){
+
+          taskList.innerHTML = `
+            <div class="empty">
+              No tasks available
+            </div>
+          `;
+
+          return;
+        }
+
+        tasks.reverse().forEach(task => {
+
+          const taskCard = document.createElement("div");
+
+          taskCard.className = `
+            task-card 
+            ${task.completed ? "completed" : ""}
+          `;
+
+          taskCard.innerHTML = `
+
+            <div class="task-top">
+
+              <h3>${task.text}</h3>
+
+              <span class="priority ${task.priority}">
+                ${task.priority}
+              </span>
+
+            </div>
+
+            <p>
+              <strong>Category:</strong> 
+              ${task.category}
+            </p>
+
+            <p>
+              <strong>Status:</strong> 
+              ${task.completed ? "Completed" : "Pending"}
+            </p>
+
+            <div class="task-actions">
+
+              <button 
+                class="complete-btn"
+                onclick="toggleTask(${task.id})"
+              >
+                ${task.completed ? "Undo" : "Complete"}
+              </button>
+
+              <button 
+                class="edit-btn"
+                onclick="editTask(${task.id})"
+              >
+                Edit
+              </button>
+
+              <button 
+                class="delete-btn"
+                onclick="deleteTask(${task.id})"
+              >
+                Delete
+              </button>
+
+            </div>
+
+          `;
+
+          taskList.appendChild(taskCard);
+
+        });
+
+      }catch(error){
+
+        console.error(error);
+
+        alert("Failed to fetch tasks");
+
+      }
+
+    }
+
+    /*
+    ============================
+    ADD TASK
+    ============================
+    */
+
+    async function addTask(){
+
+      const text = document.getElementById("taskText").value.trim();
+
+      const category = document.getElementById("category").value;
+
+      const priority = document.getElementById("priority").value;
+
+      if(!text){
+
+        alert("Please enter a task");
+
+        return;
+
+      }
+
+      const newTask = {
+        text,
+        category,
+        priority
+      };
+
+      try{
+
+        await fetch(API_URL,{
+
+          method:"POST",
+
+          headers:{
+            "Content-Type":"application/json"
+          },
+
+          body:JSON.stringify(newTask)
+
+        });
+
+        document.getElementById("taskText").value = "";
+
+        fetchTasks();
+
+      }catch(error){
+
+        console.error(error);
+
+        alert("Failed to add task");
+
+      }
+
+    }
+
+    /*
+    ============================
+    TOGGLE TASK
+    ============================
+    */
+
+    async function toggleTask(id){
+
+      try{
+
+        await fetch(`${API_URL}/${id}/toggle`,{
+
+          method:"PATCH"
+
+        });
+
+        fetchTasks();
+
+      }catch(error){
+
+        console.error(error);
+
+        alert("Failed to update task");
+
+      }
+
+    }
+
+    /*
+    ============================
+    DELETE TASK
+    ============================
+    */
+
+    async function deleteTask(id){
+
+      const confirmDelete = confirm(
+        "Are you sure you want to delete this task?"
+      );
+
+      if(!confirmDelete){
+        return;
+      }
+
+      try{
+
+        await fetch(`${API_URL}/${id}`,{
+
+          method:"DELETE"
+
+        });
+
+        fetchTasks();
+
+      }catch(error){
+
+        console.error(error);
+
+        alert("Failed to delete task");
+
+      }
+
+    }
+
+    /*
+    ============================
+    EDIT TASK
+    ============================
+    */
+
+    async function editTask(id){
+
+      const newText = prompt("Enter updated task");
+
+      if(!newText){
+        return;
+      }
+
+      const newCategory = prompt(
+        "Enter category (School, Work, Personal, Shopping, Others)"
+      );
+
+      const newPriority = prompt(
+        "Enter priority (Low, Medium, High)"
+      );
+
+      const updatedTask = {
+
+        text:newText,
+
+        category:newCategory || "Others",
+
+        priority:newPriority || "Low"
+
+      };
+
+      try{
+
+        await fetch(`${API_URL}/${id}`,{
+
+          method:"PUT",
+
+          headers:{
+            "Content-Type":"application/json"
+          },
+
+          body:JSON.stringify(updatedTask)
+
+        });
+
+        fetchTasks();
+
+      }catch(error){
+
+        console.error(error);
+
+        alert("Failed to update task");
+
+      }
+
+    }
+
+  </script>
+
+</body>
+</html>
